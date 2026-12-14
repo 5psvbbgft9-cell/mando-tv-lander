@@ -4,6 +4,9 @@ on:
   workflow_dispatch:
   push:
 
+permissions:
+  contents: write
+
 jobs:
   build-ipa:
     name: Compilar MandoTV-Lander.ipa
@@ -748,8 +751,22 @@ jobs:
           mkdir -p build/Payload
           cp -r build/MandoTV.xcarchive/Products/Applications/MandoTV.app build/Payload/
           cd build
-          zip -r MandoTV-Lander.ipa Payload
+          zip -r -X MandoTV-Lander.ipa Payload
           ls -lh MandoTV-Lander.ipa
+
+      - name: Publicar MandoTV-Lander.ipa directo (sin ZIP) en GitHub Releases
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view latest --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release upload latest build/MandoTV-Lander.ipa --clobber --repo "${{ github.repository }}"
+          else
+            gh release create latest build/MandoTV-Lander.ipa \
+              --repo "${{ github.repository }}" \
+              --target "${{ github.sha }}" \
+              --title "Mando TV · Hecha por Lander (iOS .ipa)" \
+              --notes "Descarga directa de MandoTV-Lander.ipa sin comprimir, listo para instalar con AltStore, SideStore o Sideloadly."
+          fi
 
       - name: Subir MandoTV-Lander.ipa como Artifact
         uses: actions/upload-artifact@v4
